@@ -1,0 +1,246 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import io
+from google.colab import files
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import SGDClassifier
+from sklearn.svm import SVC
+
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix
+)
+from google.colab import files
+
+uploaded = files.upload()
+df = pd.read_csv("WineQT.csv")
+
+print("Dataset Shape:", df.shape)
+print("\nDataset Loaded Successfully")
+print("Dataset Shape:", df.shape)
+
+print("\nFirst 5 Rows:")
+print(df.head())
+print("\nDataset Information:")
+print(df.info())
+
+print("\nStatistical Summary:")
+print(df.describe())
+if 'Id' in df.columns:
+    df.drop('Id', axis=1, inplace=True)
+
+print("\nMissing Values:")
+print(df.isnull().sum())
+
+print("\nDuplicate Rows:", df.duplicated().sum())
+plt.figure(figsize=(8,5))
+sns.countplot(x='quality', data=df)
+plt.title("Wine Quality Distribution")
+plt.xlabel("Quality")
+plt.ylabel("Count")
+plt.show()
+plt.figure(figsize=(12,8))
+sns.heatmap(df.corr(), annot=True, cmap='coolwarm')
+plt.title("Feature Correlation Heatmap")
+plt.show()
+plt.figure(figsize=(8,5))
+sns.barplot(x='quality', y='alcohol', data=df)
+plt.title("Alcohol Content vs Wine Quality")
+plt.show()
+plt.figure(figsize=(8,5))
+sns.barplot(x='quality', y='volatile acidity', data=df)
+plt.title("Volatile Acidity vs Wine Quality")
+plt.show()
+plt.figure(figsize=(8,5))
+sns.histplot(df['density'], bins=30, kde=True)
+plt.title("Density Distribution")
+plt.show()
+X = df.drop('quality', axis=1)
+y = df['quality']
+
+print("\nFeatures:")
+print(X.columns.tolist())
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42,
+    stratify=y
+)
+
+print("\nTraining Set Shape:", X_train.shape)
+print("Testing Set Shape:", X_test.shape)
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42,
+    stratify=y
+)
+
+print("\nTraining Set Shape:", X_train.shape)
+print("Testing Set Shape:", X_test.shape)
+print("\n")
+print("="*50)
+print("RANDOM FOREST CLASSIFIER")
+print("="*50)
+
+rf_model = RandomForestClassifier(
+    n_estimators=200,
+    random_state=42
+)
+rf_model.fit(X_train, y_train)
+
+rf_pred = rf_model.predict(X_test)
+
+rf_accuracy = accuracy_score(y_test, rf_pred)
+
+print(f"Accuracy: {rf_accuracy*100:.2f}%")
+
+print("\nClassification Report:")
+print(classification_report(y_test, rf_pred))
+
+plt.figure(figsize=(7,5))
+sns.heatmap(
+    confusion_matrix(y_test, rf_pred),
+    annot=True,
+    fmt='d',
+    cmap='Blues'
+)
+plt.title("Random Forest Confusion Matrix")
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.show()
+feature_importance = pd.Series(
+    rf_model.feature_importances_,
+    index=X.columns
+).sort_values(ascending=False)
+
+print("\nFeature Importance:")
+print(feature_importance)
+
+plt.figure(figsize=(10,6))
+feature_importance.plot(kind='bar')
+plt.title("Feature Importance - Random Forest")
+plt.ylabel("Importance Score")
+plt.show()
+print("\n")
+print("="*50)
+print("STOCHASTIC GRADIENT DESCENT CLASSIFIER")
+print("="*50)
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+print("Feature scaling completed successfully.")
+plt.figure(figsize=(7,5))
+sns.heatmap(
+    confusion_matrix(y_test, sgd_pred),
+    annot=True,
+    fmt='d',
+    cmap='Greens'
+)
+plt.title("SGD Classifier Confusion Matrix")
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.show()
+
+print("\n")
+print("="*50)
+print("SUPPORT VECTOR CLASSIFIER (SVC)")
+print("="*50)
+
+svc_model = SVC(
+    kernel='rbf'
+)
+
+svc_model.fit(X_train_scaled, y_train)
+
+svc_pred = svc_model.predict(X_test_scaled)
+
+svc_accuracy = accuracy_score(y_test, svc_pred)
+print(f"Accuracy: {svc_accuracy*100:.2f}%")
+
+print("\nClassification Report:")
+print(classification_report(y_test, svc_pred))
+
+# Confusion Matrix
+plt.figure(figsize=(7,5))
+sns.heatmap(
+    confusion_matrix(y_test, svc_pred),
+    annot=True,
+    fmt='d',
+    cmap='Oranges'
+)
+plt.title("SVC Confusion Matrix")
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.show()
+
+results = pd.DataFrame({
+    'Model': [
+        'Random Forest',
+        'SGD Classifier',
+        'Support Vector Classifier'
+    ],
+    'Accuracy (%)': [
+        rf_accuracy * 100,
+        sgd_accuracy * 100,
+        svc_accuracy * 100
+    ]
+})
+
+print("\n")
+print("="*50)
+print("MODEL COMPARISON")
+print("="*50)
+print(results)
+plt.figure(figsize=(8,5))
+sns.barplot(
+    x='Model',
+    y='Accuracy (%)',
+    data=results
+)
+
+plt.title("Accuracy Comparison of Models")
+plt.xticks(rotation=10)
+plt.show()
+best_model = results.loc[
+    results['Accuracy (%)'].idxmax()
+]
+
+print("\n")
+print("="*50)
+print("BEST PERFORMING MODEL")
+print("="*50)
+
+print("Model :", best_model['Model'])
+print(f"Accuracy : {best_model['Accuracy (%)']:.2f}%")
+print("\n")
+print("="*50)
+print("PROJECT SUMMARY")
+print("="*50)
+
+print("""
+1. Dataset loaded and preprocessed successfully.
+2. Exploratory Data Analysis performed using Seaborn and Matplotlib.
+3. Three classifiers were trained:
+      - Random Forest Classifier
+      - SGD Classifier
+      - Support Vector Classifier (SVC)
+4. Model performance was evaluated using:
+      - Accuracy Score
+      - Classification Report
+      - Confusion Matrix
+5. Best-performing model identified based on accuracy.
+""")
